@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>待办事项清单</title>
+
+<!-- 引入对话气泡工具 -->
+<script src="https://pre-autoagent.pre-opt.aliyun.com/bubble-popup.min.js"></script>
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#B13BFF">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="待办清单">
+    <link rel="apple-touch-icon" href="/icons/icon-192x192.png">
+</head>
+<body class="min-h-screen bg-bg text-ink font-body">
+<main class="mx-auto max-w-2xl px-4 py-10">
+<header class="mb-8 text-center">
+<h1 class="text-3xl font-bold tracking-tight text-primary font-display">
+          📝 待办事项
+        </h1>
+<p class="mt-2 text-sm text-muted">轻松管理你的每日任务</p>
+</header>
+<!-- 添加任务区域 -->
+<section class="mb-6 rounded-lg border border-line bg-surface p-4 shadow-sm">
+<div class="flex gap-3">
+<input class="flex-1 rounded-md border border-line bg-bg px-4 py-2.5 text-sm text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-colors" id="todo-input" placeholder="输入新任务，按 Enter 或点击按钮添加…" type="text"/>
+<button class="rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-fg shadow-sm hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/40 transition-colors" id="add-btn">
+            添加
+          </button>
+</div>
+</section>
+<!-- 筛选与统计区域 -->
+<section class="mb-4 flex flex-wrap items-center justify-between gap-3">
+<div class="flex gap-4 text-sm text-muted" id="stats">
+<span>全部: <strong class="text-ink" id="count-all">0</strong></span>
+<span>进行中: <strong class="text-ink" id="count-active">0</strong></span>
+<span>已完成: <strong class="text-ink" id="count-completed">0</strong></span>
+</div>
+<div class="flex gap-1 rounded-md border border-line bg-surface p-1" id="filters">
+<button class="filter-btn rounded px-3 py-1.5 text-xs font-medium transition-colors" data-filter="all">
+            全部
+          </button>
+<button class="filter-btn rounded px-3 py-1.5 text-xs font-medium transition-colors" data-filter="active">
+            进行中
+          </button>
+<button class="filter-btn rounded px-3 py-1.5 text-xs font-medium transition-colors" data-filter="completed">
+            已完成
+          </button>
+</div>
+</section>
+<!-- 任务列表 -->
+<section class="rounded-lg border border-line bg-surface shadow-sm">
+<ul class="divide-y divide-line" id="todo-list"></ul>
+<p class="hidden py-12 text-center text-sm text-muted" id="empty-state">
+          暂无任务，添加一个开始吧 ✨
+        </p>
+</section>
+</main>
+<script src="/src/main.ts" type="module"></script>
+    <script>
+        // PWA Service Worker 注册 - 由 setup_pwa.py 自动生成
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/service-worker.js')
+                .then((reg) => {
+                    console.log('[PWA] Service Worker 已注册, scope:', reg.scope);
+                    return navigator.serviceWorker.ready;
+                })
+                .then(() => console.log('[PWA] Service Worker 已激活并接管页面'))
+                .catch((err) => console.warn('[PWA] Service Worker 注册失败:', err));
+        } else {
+            console.warn('[PWA] 当前环境不支持 Service Worker（需要 HTTPS 或 localhost）');
+        }
+    </script>
+</body>
+</html>
