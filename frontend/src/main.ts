@@ -252,8 +252,179 @@ filterGroup.addEventListener("click", (e) => {
   }
 });
 
-// ---------- 启动 ----------
+// ---------- 启动（待办） ----------
 
 loadState();
 render();
 input.focus();
+
+// ============================================================
+// 路由与视图切换
+// ============================================================
+
+type Route = "home" | "about";
+
+const viewHome = document.querySelector<HTMLElement>("#view-home");
+const viewAbout = document.querySelector<HTMLElement>("#view-about");
+const navLinks = document.querySelectorAll<HTMLAnchorElement>(".nav-link");
+
+function parseHash(hash: string): Route {
+  const h = hash.replace(/^#/, "").trim();
+  if (h === "about") return "about";
+  return "home";
+}
+
+function activateRoute(route: Route): void {
+  if (viewHome) viewHome.hidden = route !== "home";
+  if (viewAbout) viewAbout.hidden = route !== "about";
+
+  navLinks.forEach((link) => {
+    const active = link.dataset.route === route;
+    link.classList.toggle("text-ink", active);
+    link.classList.toggle("text-muted", !active);
+  });
+
+  // 切换到首页时自动聚焦输入框，提升键盘可达性
+  if (route === "home") {
+    window.requestAnimationFrame(() => input.focus());
+  }
+}
+
+function handleHashChange(): void {
+  activateRoute(parseHash(window.location.hash));
+}
+
+window.addEventListener("hashchange", handleHashChange);
+// 首次启动时根据 hash 决定初始视图
+handleHashChange();
+
+// ============================================================
+// 个人信息（LocalStorage 持久化）
+// ============================================================
+
+type Profile = {
+  name: string;
+  email: string;
+  bio: string;
+};
+
+const PROFILE_KEY = "profile.v1";
+
+const defaultProfile: Profile = {
+  name: "",
+  email: "",
+  bio: "",
+};
+
+const profileState: { data: Profile; editing: boolean } = {
+  data: { ...defaultProfile },
+  editing: false,
+};
+
+const profileAvatar = document.querySelector<HTMLElement>("#profile-avatar");
+const profileDisplayName = document.querySelector<HTMLElement>("#profile-display-name");
+const profileDisplayEmail = document.querySelector<HTMLElement>("#profile-display-email");
+const profileDisplayBio = document.querySelector<HTMLElement>("#profile-display-bio");
+const profileEditBtn = document.querySelector<HTMLButtonElement>("#profile-edit-btn");
+const profileForm = document.querySelector<HTMLFormElement>("#profile-form");
+const profileNameInput = document.querySelector<HTMLInputElement>("#profile-name");
+const profileEmailInput = document.querySelector<HTMLInputElement>("#profile-email");
+const profileBioInput = document.querySelector<HTMLTextAreaElement>("#profile-bio");
+const profileCancelBtn = document.querySelector<HTMLButtonElement>("#profile-cancel-btn");
+
+function loadProfile(): void {
+  try {
+    const raw = localStorage.getItem(PROFILE_KEY);
+    if (raw) {
+      const parsed: unknown = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        const p = parsed as Partial<Profile>;
+        profileState.data = {
+          name: typeof p.name === "string" ? p.name : "",
+          email: typeof p.email === "string" ? p.email : "",
+          bio: typeof p.bio === "string" ? p.bio : "",
+        };
+      }
+    }
+  } catch {
+    profileState.data = { ...defaultProfile };
+  }
+}
+
+function saveProfile(): void {
+  try {
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(profileState.data));
+  } catch {
+    // 忽略写入失败
+  }
+}
+
+// 取姓名首字（支持中英文），用作头像占位
+function getInitial(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed) return "U";
+  const first = trimmed.charAt(0);
+  return first.toUpperCase();
+}
+
+function renderProfileDisplay(): void {
+  const { name, email, bio } = profileState.data;
+
+  if (profileAvatar) {
+    profileAvatar.textContent = getInitial(name);
+  }
+  if (profileDisplayName) {
+    profileDisplayName.textContent = name || "用户";
+  }
+  if (profileDisplayEmail) {
+    profileDisplayEmail.textContent = email || "尚未设置邮箱";
+  }
+  if (profileDisplayBio) {
+    if (bio) {
+      profileDisplayBio.textContent = bio;
+    } else {
+      profileDisplayBio.textContent = "还没有填写简介，点击右上角「编辑」开始完善你的资料吧。";
+    }
+  }
+}
+
+function enterEditMode(): void {
+  profileState.editing = true;
+  if (profileForm) profileForm.hidden = false;
+  if (profileEditBtn) profileEditBtn.hidden = true;
+  if (profileNameInput) profileNameInput.value = profileState.data.name;
+  if (profileEmailInput) profileEmailInput.value = profileState.data.email;
+  if (profileBioInput) profileBioInput.value = profileState.data.bio;
+  // 聚焦第一个输入框
+  window.requestAnimationFrame(() => profileNameInput?.focus());
+}
+
+function exitEditMode(): void {
+  profileState.editing = false;
+  if (profileForm) profileForm.hidden = true;
+  if (profileEditBtn) profileEditBtn.hidden = false;
+}
+
+profileEditBtn?.addEventListener("click", () => {
+  enterEditMode();
+});
+
+profileCancelBtn?.addEventListener("click", () => {
+  exitEditMode();
+});
+
+profileForm?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  profileState.data = {
+    name: (profileNameInput?.value ?? "").trim(),
+    email: (profileEmailInput?.value ?? "").trim(),
+    bio: (profileBioInput?.value ?? "").trim(),
+  };
+  saveProfile();
+  renderProfileDisplay();
+  exitEditMode();
+});
+
+// 初始化个人信息
+loadProfile();
+renderProfileDisplay();
