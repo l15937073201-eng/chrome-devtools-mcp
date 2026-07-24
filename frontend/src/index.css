@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
-/* Tailwind v4 theme tokens. */
+/* Tailwind v4 theme tokens. Override these variables per project to re-theme
+   semantic utilities such as bg-primary, text-ink, and font-display. */
 @theme {
   --color-bg:           #fdfdfc;
   --color-surface:      #ffffff;
@@ -34,22 +35,6 @@
     --color-line:        #1f2330;
     --color-primary:     #818cf8;
   }
-}
-
-/* 筛选按钮激活态 */
-.filter-btn.is-active {
-  background-color: var(--color-primary);
-  color: var(--color-primary-fg);
-}
-
-.filter-btn:not(.is-active):hover {
-  background-color: var(--color-surface-alt);
-}
-
-/* 已完成任务的删除线 */
-.todo-text-completed {
-  text-decoration: line-through;
-  color: var(--color-muted);
 }
 
 @media (prefers-reduced-motion: reduce) {

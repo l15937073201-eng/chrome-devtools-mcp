@@ -1,235 +1,259 @@
 import "./index.css";
 
-// ============ 类型定义 ============
-interface Todo {
-  id: number;
-  text: string;
-  completed: boolean;
-}
-
 type Filter = "all" | "active" | "completed";
 
-// ============ 常量 ============
-const STORAGE_KEY = "todo-app-data";
-
-// ============ 状态 ============
-const state: {
-  todos: Todo[];
-  filter: Filter;
-  nextId: number;
-} = {
-  todos: [],
-  filter: "all",
-  nextId: 1,
+type Todo = {
+  id: string;
+  text: string;
+  completed: boolean;
+  createdAt: number;
 };
 
-// ============ DOM 引用 ============
-function requireEl<T extends Element>(selector: string): T {
-  const el = document.querySelector<T>(selector);
-  if (!el) throw new Error(`缺少必要的 DOM 元素: ${selector}`);
-  return el;
+const STORAGE_KEY = "todos.v1";
+const FILTER_KEY = "todos.filter.v1";
+
+type State = {
+  todos: Todo[];
+  filter: Filter;
+};
+
+const state: State = {
+  todos: [],
+  filter: "all",
+};
+
+// ---------- 工具函数 ----------
+
+function uid(): string {
+  // 兼容老旧浏览器，不依赖 crypto.randomUUID
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-const input = requireEl<HTMLInputElement>("#todo-input");
-const addBtn = requireEl<HTMLButtonElement>("#add-btn");
-const listEl = requireEl<HTMLUListElement>("#todo-list");
-const emptyEl = requireEl<HTMLParagraphElement>("#empty-state");
-const countAll = requireEl<HTMLSpanElement>("#count-all");
-const countActive = requireEl<HTMLSpanElement>("#count-active");
-const countCompleted = requireEl<HTMLSpanElement>("#count-completed");
-const filterBtns = document.querySelectorAll<HTMLButtonElement>(".filter-btn");
-
-// ============ LocalStorage 持久化 ============
-function loadFromStorage(): void {
+function loadState(): void {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return;
-    const parsed = JSON.parse(raw) as Todo[];
-    if (!Array.isArray(parsed)) return;
-    state.todos = parsed.filter(
-      (t) =>
-        t &&
-        typeof t.id === "number" &&
-        typeof t.text === "string" &&
-        typeof t.completed === "boolean",
-    );
-    state.nextId =
-      state.todos.length === 0
-        ? 1
-        : Math.max(...state.todos.map((t) => t.id)) + 1;
+    if (raw) {
+      const parsed: unknown = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        state.todos = parsed.filter(
+          (t): t is Todo =>
+            !!t &&
+            typeof t === "object" &&
+            typeof (t as Todo).id === "string" &&
+            typeof (t as Todo).text === "string" &&
+            typeof (t as Todo).completed === "boolean",
+        );
+      }
+    }
   } catch {
-    // 数据损坏时重置为空
     state.todos = [];
+  }
+
+  try {
+    const f = localStorage.getItem(FILTER_KEY);
+    if (f === "all" || f === "active" || f === "completed") {
+      state.filter = f;
+    }
+  } catch {
+    state.filter = "all";
   }
 }
 
-function saveToStorage(): void {
+function saveTodos(): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state.todos));
   } catch {
-    // 存储空间不足时静默失败
+    // 忽略写入失败（例如隐私模式配额已满）
   }
 }
 
-// ============ 业务操作 ============
+function saveFilter(): void {
+  try {
+    localStorage.setItem(FILTER_KEY, state.filter);
+  } catch {
+    // 忽略
+  }
+}
+
+// ---------- DOM 引用 ----------
+
+function el<T extends Element>(selector: string): T {
+  const node = document.querySelector<T>(selector);
+  if (!node) {
+    throw new Error(`缺少必需元素：${selector}`);
+  }
+  return node;
+}
+
+const form = el<HTMLFormElement>("#todo-form");
+const input = el<HTMLInputElement>("#todo-input");
+const list = el<HTMLUListElement>("#todo-list");
+const emptyState = el<HTMLParagraphElement>("#empty-state");
+const filterGroup = el<HTMLDivElement>("#filter-group");
+const countAll = el<HTMLSpanElement>("#count-all");
+const countActive = el<HTMLSpanElement>("#count-active");
+const countCompleted = el<HTMLSpanElement>("#count-completed");
+
+// ---------- 业务操作 ----------
+
 function addTodo(text: string): void {
   const trimmed = text.trim();
   if (!trimmed) return;
-  state.todos.push({
-    id: state.nextId++,
+  state.todos.unshift({
+    id: uid(),
     text: trimmed,
     completed: false,
+    createdAt: Date.now(),
   });
-  saveToStorage();
+  saveTodos();
   render();
 }
 
-function removeTodo(id: number): void {
-  state.todos = state.todos.filter((t) => t.id !== id);
-  saveToStorage();
-  render();
-}
-
-function toggleTodo(id: number): void {
+function toggleTodo(id: string): void {
   const todo = state.todos.find((t) => t.id === id);
   if (!todo) return;
   todo.completed = !todo.completed;
-  saveToStorage();
+  saveTodos();
+  render();
+}
+
+function deleteTodo(id: string): void {
+  const idx = state.todos.findIndex((t) => t.id === id);
+  if (idx === -1) return;
+  state.todos.splice(idx, 1);
+  saveTodos();
   render();
 }
 
 function setFilter(filter: Filter): void {
   state.filter = filter;
+  saveFilter();
   render();
 }
 
-// ============ 渲染 ============
+// ---------- 渲染 ----------
+
 function getFilteredTodos(): Todo[] {
-  switch (state.filter) {
-    case "active":
-      return state.todos.filter((t) => !t.completed);
-    case "completed":
-      return state.todos.filter((t) => t.completed);
-    default:
-      return state.todos;
-  }
+  if (state.filter === "active") return state.todos.filter((t) => !t.completed);
+  if (state.filter === "completed") return state.todos.filter((t) => t.completed);
+  return state.todos;
 }
 
-function createTodoElement(todo: Todo): HTMLLIElement {
+function renderFilterButtons(): void {
+  const buttons = filterGroup.querySelectorAll<HTMLButtonElement>(".filter-btn");
+  buttons.forEach((btn) => {
+    const active = btn.dataset.filter === state.filter;
+    btn.classList.toggle("bg-primary", active);
+    btn.classList.toggle("text-primary-fg", active);
+    btn.classList.toggle("text-ink", !active);
+    btn.classList.toggle("hover:bg-surface-alt", !active);
+    btn.setAttribute("aria-pressed", active ? "true" : "false");
+  });
+}
+
+function renderCounter(): void {
+  const total = state.todos.length;
+  const completed = state.todos.filter((t) => t.completed).length;
+  const active = total - completed;
+  countAll.textContent = String(total);
+  countActive.textContent = String(active);
+  countCompleted.textContent = String(completed);
+}
+
+function buildTodoItem(todo: Todo): HTMLLIElement {
   const li = document.createElement("li");
   li.className =
-    "group flex items-center gap-3 px-4 py-3 hover:bg-surface-alt/50 transition-colors";
-  li.dataset.todoId = String(todo.id);
+    "group flex items-center gap-3 rounded border border-line bg-surface-alt/40 px-3 py-2 transition hover:border-primary/40";
 
   // 复选框
   const checkbox = document.createElement("input");
   checkbox.type = "checkbox";
   checkbox.checked = todo.completed;
   checkbox.className =
-    "h-4 w-4 shrink-0 cursor-pointer rounded border-line accent-primary";
+    "h-4 w-4 cursor-pointer accent-primary";
+  checkbox.setAttribute("aria-label", todo.completed ? "标记为未完成" : "标记为已完成");
   checkbox.addEventListener("change", () => toggleTodo(todo.id));
 
-  // 任务文本
-  const span = document.createElement("span");
-  span.className = "flex-1 text-sm break-all";
-  span.textContent = todo.text;
+  // 文本容器
+  const textWrap = document.createElement("div");
+  textWrap.className = "flex min-w-0 flex-1 flex-col";
+
+  const textSpan = document.createElement("span");
+  textSpan.className = "break-words text-sm";
+  // 使用 textContent 避免 XSS
+  textSpan.textContent = todo.text;
   if (todo.completed) {
-    span.classList.add("todo-text-completed");
+    textSpan.classList.add("line-through", "text-muted");
   }
 
-  // 状态标签
-  const badge = document.createElement("span");
-  badge.className =
-    "shrink-0 rounded-full px-2 py-0.5 text-xs font-medium";
-  if (todo.completed) {
-    badge.textContent = "已完成";
-    badge.classList.add("bg-success/10", "text-success");
-  } else {
-    badge.textContent = "进行中";
-    badge.classList.add("bg-accent/10", "text-accent");
-  }
+  const statusLabel = document.createElement("span");
+  statusLabel.className = "mt-0.5 text-[11px] text-muted";
+  statusLabel.textContent = todo.completed ? "已完成" : "进行中";
+
+  textWrap.append(textSpan, statusLabel);
 
   // 删除按钮
   const deleteBtn = document.createElement("button");
   deleteBtn.type = "button";
-  deleteBtn.textContent = "✕";
   deleteBtn.className =
-    "shrink-0 rounded p-1 text-muted opacity-0 hover:bg-danger/10 hover:text-danger group-hover:opacity-100 focus:opacity-100 transition-all";
-  deleteBtn.setAttribute("aria-label", "删除任务");
-  deleteBtn.addEventListener("click", () => removeTodo(todo.id));
+    "ml-auto rounded px-2 py-1 text-xs text-muted transition opacity-0 group-hover:opacity-100 hover:bg-danger/10 hover:text-danger focus:opacity-100";
+  deleteBtn.textContent = "删除";
+  deleteBtn.setAttribute("aria-label", `删除任务：${todo.text}`);
+  deleteBtn.addEventListener("click", () => deleteTodo(todo.id));
 
-  li.append(checkbox, span, badge, deleteBtn);
+  li.append(checkbox, textWrap, deleteBtn);
   return li;
 }
 
-function render(): void {
-  // 渲染列表
+function renderList(): void {
+  list.innerHTML = "";
   const filtered = getFilteredTodos();
-  listEl.innerHTML = "";
+
   if (filtered.length === 0) {
-    emptyEl.hidden = false;
+    emptyState.hidden = false;
     if (state.todos.length === 0) {
-      emptyEl.textContent = "暂无任务，添加一个开始吧 ✨";
-    } else {
-      emptyEl.textContent = `当前筛选下没有任务（共 ${state.todos.length} 条）`;
+      emptyState.textContent = "还没有任务，开始添加吧 ✨";
+    } else if (state.filter === "active") {
+      emptyState.textContent = "没有进行中的任务，全部都完成啦 🎉";
+    } else if (state.filter === "completed") {
+      emptyState.textContent = "还没有已完成的任务，先去勾一个吧 ✍️";
     }
   } else {
-    emptyEl.hidden = true;
-    const fragment = document.createDocumentFragment();
+    emptyState.hidden = true;
+    const frag = document.createDocumentFragment();
     for (const todo of filtered) {
-      fragment.appendChild(createTodoElement(todo));
+      frag.appendChild(buildTodoItem(todo));
     }
-    listEl.appendChild(fragment);
+    list.appendChild(frag);
   }
-
-  // 更新计数器
-  const total = state.todos.length;
-  const activeCount = state.todos.filter((t) => !t.completed).length;
-  const completedCount = total - activeCount;
-  countAll.textContent = String(total);
-  countActive.textContent = String(activeCount);
-  countCompleted.textContent = String(completedCount);
-
-  // 更新筛选按钮样式
-  filterBtns.forEach((btn) => {
-    const isActive = btn.dataset.filter === state.filter;
-    btn.classList.toggle("is-active", isActive);
-  });
 }
 
-// ============ 事件绑定 ============
-function bindEvents(): void {
-  // 输入框 Enter 添加
-  input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      addTodo(input.value);
-      input.value = "";
-    }
-  });
-
-  // 按钮点击添加
-  addBtn.addEventListener("click", () => {
-    addTodo(input.value);
-    input.value = "";
-    input.focus();
-  });
-
-  // 筛选按钮
-  filterBtns.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const filter = btn.dataset.filter as Filter | undefined;
-      if (filter) setFilter(filter);
-    });
-  });
+function render(): void {
+  renderFilterButtons();
+  renderCounter();
+  renderList();
 }
 
-// ============ 启动 ============
-function init(): void {
-  loadFromStorage();
-  bindEvents();
-  render();
+// ---------- 事件绑定 ----------
+
+form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  addTodo(input.value);
+  input.value = "";
   input.focus();
-}
+});
 
-init();
+filterGroup.addEventListener("click", (e) => {
+  const target = (e.target as HTMLElement).closest<HTMLButtonElement>(".filter-btn");
+  if (!target) return;
+  const f = target.dataset.filter;
+  if (f === "all" || f === "active" || f === "completed") {
+    setFilter(f);
+  }
+});
+
+// ---------- 启动 ----------
+
+loadState();
+render();
+input.focus();
