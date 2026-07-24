@@ -6,72 +6,267 @@
     <title>待办清单</title>
   </head>
   <body class="min-h-screen bg-bg text-ink font-body">
-    <main class="mx-auto max-w-2xl px-4 py-10 sm:py-16">
-      <header class="mb-8">
-        <h1 class="text-3xl font-semibold tracking-tight text-primary">待办清单</h1>
-        <p class="mt-2 text-sm text-muted">记录你的每一件小事，勾选即完成。</p>
-      </header>
-
-      <section class="rounded-lg border border-line bg-surface p-5 shadow-sm">
-        <!-- 输入区 -->
-        <form id="todo-form" class="flex gap-2">
-          <input
-            id="todo-input"
-            type="text"
-            placeholder="输入新任务，按回车或点击添加…"
-            autocomplete="off"
-            class="flex-1 rounded border border-line bg-surface px-3 py-2 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
-          />
-          <button
-            type="submit"
-            class="rounded bg-primary px-4 py-2 text-sm font-medium text-primary-fg transition hover:bg-primary/90 active:scale-[0.98]"
+    <!-- 顶部导航栏 -->
+    <nav class="sticky top-0 z-40 border-b border-line bg-surface/80 backdrop-blur">
+      <div class="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
+        <!-- Logo / 应用标题 -->
+        <a href="#home" data-route="home" class="nav-link flex items-center gap-2 text-primary transition hover:text-primary/80">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="h-5 w-5"
+            aria-hidden="true"
           >
-            添加
-          </button>
-        </form>
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+          <span class="text-sm font-semibold tracking-tight sm:text-base">待办清单</span>
+        </a>
 
-        <!-- 筛选与计数 -->
-        <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-          <div id="filter-group" class="inline-flex rounded-md border border-line p-0.5">
-            <button
-              type="button"
-              data-filter="all"
-              class="filter-btn rounded px-3 py-1.5 text-xs font-medium transition"
-            >
-              全部
-            </button>
-            <button
-              type="button"
-              data-filter="active"
-              class="filter-btn rounded px-3 py-1.5 text-xs font-medium transition"
-            >
-              进行中
-            </button>
-            <button
-              type="button"
-              data-filter="completed"
-              class="filter-btn rounded px-3 py-1.5 text-xs font-medium transition"
-            >
-              已完成
-            </button>
-          </div>
-
-          <div id="counter" class="flex flex-wrap gap-3 text-xs text-muted">
-            <span>全部 <strong id="count-all" class="text-ink">0</strong></span>
-            <span>进行中 <strong id="count-active" class="text-ink">0</strong></span>
-            <span>已完成 <strong id="count-completed" class="text-ink">0</strong></span>
-          </div>
+        <!-- 导航链接 -->
+        <div class="flex items-center gap-3 text-xs sm:gap-5 sm:text-sm">
+          <a
+            href="#home"
+            data-route="home"
+            class="nav-link rounded px-1 py-0.5 transition hover:text-primary"
+          >
+            首页
+          </a>
+          <a
+            href="#about"
+            data-route="about"
+            class="nav-link rounded px-1 py-0.5 transition hover:text-primary"
+          >
+            关于
+          </a>
         </div>
+      </div>
+    </nav>
 
-        <!-- 列表 -->
-        <ul id="todo-list" class="mt-4 space-y-2"></ul>
+    <!-- 首页：待办清单 -->
+    <section id="view-home" class="view">
+      <main class="mx-auto max-w-2xl px-4 py-10 sm:py-16">
+        <header class="mb-8">
+          <h1 class="text-3xl font-semibold tracking-tight text-primary">待办清单</h1>
+          <p class="mt-2 text-sm text-muted">记录你的每一件小事，勾选即完成。</p>
+        </header>
 
-        <!-- 空状态 -->
-        <p id="empty-state" class="hidden py-10 text-center text-sm text-muted">
-          还没有任务，开始添加吧 ✨
-        </p>
-      </section>
-    </main>
+        <section class="rounded-lg border border-line bg-surface p-5 shadow-sm">
+          <!-- 输入区 -->
+          <form id="todo-form" class="flex flex-wrap gap-2">
+            <input
+              id="todo-input"
+              type="text"
+              placeholder="输入新任务，按回车或点击添加…"
+              autocomplete="off"
+              class="min-w-0 flex-1 rounded border border-line bg-surface px-3 py-2 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+            />
+            <div class="relative">
+              <input
+                id="todo-assignee"
+                type="text"
+                list="assignee-datalist"
+                placeholder="负责人"
+                autocomplete="off"
+                class="w-28 rounded border border-line bg-surface px-3 py-2 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 sm:w-32"
+              />
+              <datalist id="assignee-datalist"></datalist>
+            </div>
+            <button
+              type="submit"
+              class="rounded bg-primary px-4 py-2 text-sm font-medium text-primary-fg transition hover:bg-primary/90 active:scale-[0.98]"
+            >
+              添加
+            </button>
+          </form>
+
+          <!-- 筛选与计数 -->
+          <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+            <div class="flex flex-wrap items-center gap-3">
+              <div id="filter-group" class="inline-flex rounded-md border border-line p-0.5">
+                <button
+                  type="button"
+                  data-filter="all"
+                  class="filter-btn rounded px-3 py-1.5 text-xs font-medium transition"
+                >
+                  全部
+                </button>
+                <button
+                  type="button"
+                  data-filter="active"
+                  class="filter-btn rounded px-3 py-1.5 text-xs font-medium transition"
+                >
+                  进行中
+                </button>
+                <button
+                  type="button"
+                  data-filter="completed"
+                  class="filter-btn rounded px-3 py-1.5 text-xs font-medium transition"
+                >
+                  已完成
+                </button>
+              </div>
+
+              <select
+                id="assignee-filter"
+                class="rounded border border-line bg-surface px-2 py-1.5 text-xs outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+              >
+                <option value="">所有负责人</option>
+              </select>
+            </div>
+
+            <div id="counter" class="flex flex-wrap gap-3 text-xs text-muted">
+              <span>全部 <strong id="count-all" class="text-ink">0</strong></span>
+              <span>进行中 <strong id="count-active" class="text-ink">0</strong></span>
+              <span>已完成 <strong id="count-completed" class="text-ink">0</strong></span>
+            </div>
+          </div>
+
+          <!-- 列表 -->
+          <ul id="todo-list" class="mt-4 space-y-2"></ul>
+
+          <!-- 空状态 -->
+          <p id="empty-state" class="hidden py-10 text-center text-sm text-muted">
+            还没有任务，开始添加吧 ✨
+          </p>
+        </section>
+      </main>
+    </section>
+
+    <!-- 关于：个人信息 -->
+    <section id="view-about" class="view hidden">
+      <main class="mx-auto max-w-2xl px-4 py-10 sm:py-16">
+        <header class="mb-8">
+          <h1 class="text-3xl font-semibold tracking-tight text-primary">个人信息</h1>
+          <p class="mt-2 text-sm text-muted">在这里查看和编辑你的个人资料。</p>
+        </header>
+
+        <section class="rounded-lg border border-line bg-surface p-6 shadow-sm sm:p-8">
+          <!-- 头像区 -->
+          <div class="flex flex-col items-center gap-4 sm:flex-row sm:items-start sm:gap-6">
+            <div
+              id="profile-avatar"
+              class="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-primary text-2xl font-semibold text-primary-fg sm:h-24 sm:w-24 sm:text-3xl"
+              aria-label="头像"
+            >
+              U
+            </div>
+            <div class="flex-1 text-center sm:text-left">
+              <h2 id="profile-display-name" class="text-xl font-semibold text-ink sm:text-2xl">
+                用户
+              </h2>
+              <p id="profile-display-email" class="mt-1 text-sm text-muted">
+                尚未设置邮箱
+              </p>
+              <p id="profile-display-bio" class="mt-3 text-sm leading-relaxed text-ink/80">
+                还没有填写简介，点击右上角「编辑」开始完善你的资料吧。
+              </p>
+            </div>
+            <button
+              id="profile-edit-btn"
+              type="button"
+              class="self-start rounded border border-line px-3 py-1.5 text-xs font-medium text-ink transition hover:border-primary hover:text-primary"
+            >
+              编辑
+            </button>
+          </div>
+
+          <!-- 编辑表单（默认隐藏） -->
+          <form id="profile-form" class="mt-6 hidden space-y-4 border-t border-line pt-6">
+            <div>
+              <label for="profile-name" class="block text-xs font-medium text-muted">
+                姓名
+              </label>
+              <input
+                id="profile-name"
+                type="text"
+                maxlength="40"
+                class="mt-1 w-full rounded border border-line bg-surface px-3 py-2 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+                placeholder="请输入姓名"
+              />
+            </div>
+            <div>
+              <label for="profile-email" class="block text-xs font-medium text-muted">
+                邮箱
+              </label>
+              <input
+                id="profile-email"
+                type="email"
+                maxlength="80"
+                class="mt-1 w-full rounded border border-line bg-surface px-3 py-2 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+                placeholder="example@mail.com"
+              />
+            </div>
+            <div>
+              <label for="profile-bio" class="block text-xs font-medium text-muted">
+                简介
+              </label>
+              <textarea
+                id="profile-bio"
+                rows="3"
+                maxlength="200"
+                class="mt-1 w-full resize-y rounded border border-line bg-surface px-3 py-2 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+                placeholder="介绍一下自己吧…"
+              ></textarea>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                id="profile-cancel-btn"
+                class="rounded border border-line px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-surface-alt"
+              >
+                取消
+              </button>
+              <button
+                type="submit"
+                class="rounded bg-primary px-4 py-1.5 text-xs font-medium text-primary-fg transition hover:bg-primary/90"
+              >
+                保存
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- 负责人管理 -->
+        <section class="mt-6 rounded-lg border border-line bg-surface p-6 shadow-sm sm:p-8">
+          <header class="mb-4 flex items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-semibold text-ink sm:text-xl">团队成员</h2>
+              <p class="mt-1 text-xs text-muted">
+                管理任务负责人列表，新任务将默认分配给个人信息中的当前用户。
+              </p>
+            </div>
+          </header>
+
+          <form id="assignee-add-form" class="flex gap-2">
+            <input
+              id="assignee-add-input"
+              type="text"
+              maxlength="20"
+              placeholder="输入成员姓名，回车添加…"
+              autocomplete="off"
+              class="min-w-0 flex-1 rounded border border-line bg-surface px-3 py-2 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+            />
+            <button
+              type="submit"
+              class="rounded bg-primary px-4 py-2 text-sm font-medium text-primary-fg transition hover:bg-primary/90 active:scale-[0.98]"
+            >
+              添加
+            </button>
+          </form>
+
+          <ul id="assignee-list" class="mt-4 space-y-2"></ul>
+
+          <p id="assignee-empty" class="hidden py-6 text-center text-sm text-muted">
+            还没有成员，开始添加吧。
+          </p>
+        </section>
+      </main>
+    </section>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
