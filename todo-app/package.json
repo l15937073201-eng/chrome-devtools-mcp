@@ -1,0 +1,12 @@
+{
+  "name": "todo-list-app",
+  "version": "1.0.0",
+  "description": "Pure HTML/CSS/JavaScript Todo List application with LocalStorage persistence",
+  "main": "index.html",
+  "scripts": {
+    "start": "npx serve -l 5173 -s ."
+  },
+  "keywords": ["todo", "html", "css", "javascript"],
+  "author": "",
+  "license": "MIT"
+}

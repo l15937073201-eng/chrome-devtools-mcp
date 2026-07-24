@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Todo List · 待办清单</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="app-header">
+      <h1 class="app-title">📝 待办清单</h1>
+      <p class="app-subtitle">记录每一件重要的事，逐项完成</p>
+    </header>
+
+    <section class="input-section">
+      <input
+        id="todo-input"
+        type="text"
+        class="todo-input"
+        placeholder="添加新任务后按回车或点击“添加”按钮…"
+        maxlength="200"
+        autocomplete="off"
+      />
+      <button id="add-btn" class="add-btn" type="button">添加</button>
+    </section>
+
+    <section class="list-section">
+      <ul id="todo-list" class="todo-list"></ul>
+      <p id="empty-tip" class="empty-tip">还没有任务，开始添加吧 ✨</p>
+    </section>
+
+    <section class="footer-section">
+      <div class="filters" role="group" aria-label="筛选">
+        <button class="filter-btn active" data-filter="all" type="button">全部</button>
+        <button class="filter-btn" data-filter="active" type="button">进行中</button>
+        <button class="filter-btn" data-filter="completed" type="button">已完成</button>
+      </div>
+
+      <div class="counters" aria-live="polite">
+        <span class="counter">全部 <strong id="count-all">0</strong></span>
+        <span class="counter">进行中 <strong id="count-active">0</strong></span>
+        <span class="counter">已完成 <strong id="count-completed">0</strong></span>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      <small>数据已自动保存到本地浏览器</small>
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
