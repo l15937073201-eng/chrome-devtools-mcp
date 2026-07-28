@@ -5,6 +5,7 @@ interface Todo {
   id: number;
   text: string;
   completed: boolean;
+  important: boolean;
 }
 
 type Filter = "all" | "active" | "completed";
@@ -46,13 +47,19 @@ function loadFromStorage(): void {
     if (!raw) return;
     const parsed = JSON.parse(raw) as Todo[];
     if (!Array.isArray(parsed)) return;
-    state.todos = parsed.filter(
-      (t) =>
-        t &&
-        typeof t.id === "number" &&
-        typeof t.text === "string" &&
-        typeof t.completed === "boolean",
-    );
+    state.todos = parsed
+      .filter(
+        (t) =>
+          t &&
+          typeof t.id === "number" &&
+          typeof t.text === "string" &&
+          typeof t.completed === "boolean",
+      )
+      .map((t) => ({
+        ...t,
+        // 向后兼容：旧数据没有 important 字段，默认 false
+        important: typeof t.important === "boolean" ? t.important : false,
+      }));
     state.nextId =
       state.todos.length === 0
         ? 1
@@ -79,6 +86,7 @@ function addTodo(text: string): void {
     id: state.nextId++,
     text: trimmed,
     completed: false,
+    important: false,
   });
   saveToStorage();
   render();
@@ -94,6 +102,14 @@ function toggleTodo(id: number): void {
   const todo = state.todos.find((t) => t.id === id);
   if (!todo) return;
   todo.completed = !todo.completed;
+  saveToStorage();
+  render();
+}
+
+function toggleImportant(id: number): void {
+  const todo = state.todos.find((t) => t.id === id);
+  if (!todo) return;
+  todo.important = !todo.important;
   saveToStorage();
   render();
 }
@@ -121,6 +137,16 @@ function createTodoElement(todo: Todo): HTMLLIElement {
     "group flex items-center gap-3 px-4 py-3 hover:bg-surface-alt/50 transition-colors";
   li.dataset.todoId = String(todo.id);
 
+  // 重要标记按钮（星标）
+  const importantBtn = document.createElement("button");
+  importantBtn.type = "button";
+  importantBtn.textContent = todo.important ? "★" : "☆";
+  importantBtn.className = todo.important
+    ? "shrink-0 text-xl text-warning hover:scale-110 transition-transform cursor-pointer"
+    : "shrink-0 text-xl text-muted hover:text-warning hover:scale-110 transition-transform cursor-pointer";
+  importantBtn.setAttribute("aria-label", todo.important ? "取消重要标记" : "标记为重要");
+  importantBtn.addEventListener("click", () => toggleImportant(todo.id));
+
   // 复选框
   const checkbox = document.createElement("input");
   checkbox.type = "checkbox";
@@ -135,6 +161,9 @@ function createTodoElement(todo: Todo): HTMLLIElement {
   span.textContent = todo.text;
   if (todo.completed) {
     span.classList.add("todo-text-completed");
+  }
+  if (todo.important && !todo.completed) {
+    span.classList.add("todo-text-important");
   }
 
   // 状态标签
@@ -158,7 +187,7 @@ function createTodoElement(todo: Todo): HTMLLIElement {
   deleteBtn.setAttribute("aria-label", "删除任务");
   deleteBtn.addEventListener("click", () => removeTodo(todo.id));
 
-  li.append(checkbox, span, badge, deleteBtn);
+  li.append(importantBtn, checkbox, span, badge, deleteBtn);
   return li;
 }
 

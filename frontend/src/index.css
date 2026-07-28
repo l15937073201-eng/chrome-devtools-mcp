@@ -52,6 +52,12 @@
   color: var(--color-muted);
 }
 
+/* 重要任务的视觉强调 */
+.todo-text-important {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
